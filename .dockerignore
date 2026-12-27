@@ -1,0 +1,4 @@
+*
+!Scripts/*.py
+!Tests/*.py
+!requirements.txt

@@ -1,0 +1,53 @@
+# Aucun port publié. La base reste sur le réseau interne.
+services:
+  mongodb:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/admin
+    secrets: [admin, reader, writer]
+    volumes:
+      - mongodb_data:/data/db
+      - ./roles.js:/docker-entrypoint-initdb.d/roles.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--host", "mongodb", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  # Une seule opération d’écriture à la fois sur ce volume.
+  migration:
+    build: .
+    environment:
+      MONGO_HOST: mongodb
+    secrets: [writer]
+    volumes:
+      - ./data:/app/data:ro
+      - ./audit:/app/audit
+    depends_on:
+      mongodb:
+        condition: service_healthy
+  # Le lecteur n’accède à aucun secret d’écriture.
+  lecture:
+    volumes:
+      - ./audit:/app/audit
+    build: .
+    environment:
+      MONGO_HOST: mongodb
+    secrets: [reader]
+    command: ["python", "Scripts/migration.py", "lecture"]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+secrets:
+  admin:
+    file: ./secrets/admin
+  writer:
+    file: ./secrets/writer
+  reader:
+    file: ./secrets/reader
+volumes:
+  mongodb_data:
+networks:
+  default:
+    name: ${COMPOSE_PROJECT_NAME}_medical
+    internal: true

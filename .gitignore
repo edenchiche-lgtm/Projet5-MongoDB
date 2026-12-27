@@ -1,0 +1,14 @@
+secrets/
+.env*
+audit/
+data/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+*.bson
+*.csv
+!.env.example
+*.pyc
+.DS_Store
+*.jsonl
+*.log
